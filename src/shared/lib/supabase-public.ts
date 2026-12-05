@@ -7,14 +7,10 @@
  *   - `get_public_flyer(p_id)`    one live, unexpired, public flyer, or null
  *   - `get_public_business(p_id)` one approved business, or null
  * They return only what these pages render and never the business owner's
- * id or a hidden email. Guest mode WP5 drops the anon table policies
- * (`flyers_select_live_anon`, `businesses_select_approved_anon`), after which
- * a direct table read returns no rows.
- *
- * A database that predates the functions answers PGRST202. Only then do we
- * fall back to the old table read, so this file can ship to every branch
- * before that branch's migration. Remove the fallback once production has
- * `20261109000100`.
+ * id or a hidden email. There is no table read to fall back to: guest mode
+ * WP5 (`20261110000000`) dropped the anon table policies
+ * (`flyers_select_live_anon`, `businesses_select_approved_anon`) on every
+ * database, production on 2026-12-05, so a direct read returns no rows.
  */
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -43,13 +39,6 @@ export type PublicBusiness = {
   cover_photo_url: string | null;
 };
 
-/** Legacy table reads, used only when the database predates the functions. */
-const FLYER_SELECT =
-  "id,title,description,event_date,event_end_date,location_name,location_address,cover_photo_url,media_url,media_type,businesses(name,logo_url)";
-
-const BUSINESS_SELECT =
-  "id,name,description,address,website,logo_url,cover_photo_url";
-
 /** Tolerate values pasted with surrounding quotes or whitespace (e.g. copied from a quoted .env). */
 function cleanEnv(value: string | undefined): string {
   return (value ?? "").trim().replace(/^["']+|["']+$/g, "");
@@ -74,19 +63,14 @@ function getSupabaseConfig(): { url: string; anonKey: string } | null {
   return { url: url.replace(/\/$/, ""), anonKey };
 }
 
-type RestResult =
-  | { kind: "ok"; body: unknown }
-  | { kind: "missing-function" }
-  | { kind: "error" };
-
 /**
- * GET so Next memoizes the call across `generateMetadata` and the page in
- * one render, and caches it for five minutes. `get_public_*` are STABLE, so
- * PostgREST accepts GET for them.
+ * The function's JSON, or null on any failure. GET so Next memoizes the call
+ * across `generateMetadata` and the page in one render, and caches it for
+ * five minutes. `get_public_*` are STABLE, so PostgREST accepts GET for them.
  */
-async function restGet(pathAndQuery: string): Promise<RestResult> {
+async function restGet(pathAndQuery: string): Promise<unknown> {
   const config = getSupabaseConfig();
-  if (!config) return { kind: "error" };
+  if (!config) return null;
   try {
     const res = await fetch(`${config.url}/rest/v1/${pathAndQuery}`, {
       headers: {
@@ -95,23 +79,10 @@ async function restGet(pathAndQuery: string): Promise<RestResult> {
       },
       next: { revalidate: 300 },
     });
-    if (res.ok) return { kind: "ok", body: await res.json() };
-    if (res.status === 404) {
-      const err = (await res.json().catch(() => null)) as {
-        code?: string;
-      } | null;
-      if (err?.code === "PGRST202") return { kind: "missing-function" };
-    }
-    return { kind: "error" };
+    return res.ok ? await res.json() : null;
   } catch {
-    return { kind: "error" };
+    return null;
   }
-}
-
-async function restSelectOne<T>(pathAndQuery: string): Promise<T | null> {
-  const result = await restGet(pathAndQuery);
-  if (result.kind !== "ok" || !Array.isArray(result.body)) return null;
-  return (result.body[0] as T | undefined) ?? null;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -167,14 +138,7 @@ export async function fetchPublicFlyer(
   id: string,
 ): Promise<PublicFlyer | null> {
   if (!UUID_RE.test(id)) return null;
-  const result = await restGet(`rpc/get_public_flyer?p_id=${id}`);
-  if (result.kind === "ok") return toPublicFlyer(result.body);
-  if (result.kind === "missing-function") {
-    return restSelectOne<PublicFlyer>(
-      `flyers?id=eq.${id}&select=${FLYER_SELECT}&limit=1`,
-    );
-  }
-  return null;
+  return toPublicFlyer(await restGet(`rpc/get_public_flyer?p_id=${id}`));
 }
 
 /** Approved business or null. */
@@ -182,14 +146,7 @@ export async function fetchPublicBusiness(
   id: string,
 ): Promise<PublicBusiness | null> {
   if (!UUID_RE.test(id)) return null;
-  const result = await restGet(`rpc/get_public_business?p_id=${id}`);
-  if (result.kind === "ok") return toPublicBusiness(result.body);
-  if (result.kind === "missing-function") {
-    return restSelectOne<PublicBusiness>(
-      `businesses?id=eq.${id}&select=${BUSINESS_SELECT}&limit=1`,
-    );
-  }
-  return null;
+  return toPublicBusiness(await restGet(`rpc/get_public_business?p_id=${id}`));
 }
 
 /** Cover image for previews/OG; media_url only when it is an image (may be video). */
