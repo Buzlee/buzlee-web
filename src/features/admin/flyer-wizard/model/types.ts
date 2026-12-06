@@ -57,6 +57,10 @@ export interface EventDraft {
   weeklyDays: WeekdayCode[];
   /** YYYY-MM-DD, or ''. Required in multi lineups when repeating; optional for single. */
   recurrenceUntil: string;
+  /** This event's own address (multi lineups). Null = the flyer's address. */
+  location: GeocodedLocation | null;
+  /** Venue name for `location`. Ignored while `location` is null. */
+  locationName: string;
   /** Display only (edit hub): flyer_events.check_in_count. */
   checkInCount?: number;
 }
@@ -134,6 +138,7 @@ export type IssueKey =
   | "endTime"
   | "recurrenceUntil"
   | "weeklyDays"
+  | "eventLocation"
   | "categoryId"
   | "ageMin"
   | "ageMax"

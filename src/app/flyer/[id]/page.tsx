@@ -7,6 +7,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { getPublicFlyerStops } from "@/entities/flyer/lib/public-flyer-stops";
 import { getPublicAppOrigin } from "@/shared/config/public-app";
 import {
   getAndroidPlayStoreUrl,
@@ -84,6 +85,8 @@ export default async function FlyerSharePage({
   const image = flyer ? publicFlyerImageUrl(flyer) : null;
   const eventDate = flyer ? formatEventDate(flyer.event_date) : null;
   const location = flyer ? flyer.location_name || flyer.location_address : null;
+  // A flyer with several addresses lists each one with its date.
+  const stops = flyer ? getPublicFlyerStops(flyer) : [];
 
   return (
     <div className="flex min-h-full flex-1 flex-col items-center bg-primary/5 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(2.5rem,env(safe-area-inset-bottom))]">
@@ -122,7 +125,31 @@ export default async function FlyerSharePage({
                 </CardDescription>
               ) : null}
             </CardHeader>
-            {eventDate || location ? (
+            {stops.length > 1 ? (
+              <CardContent className="px-5 pb-4 pt-0">
+                <ul
+                  aria-label={`${stops.length} places`}
+                  className="flex flex-col divide-y divide-border/40 text-sm"
+                >
+                  {stops.map((stop) => (
+                    <li
+                      className="flex flex-col gap-0.5 py-2.5 first:pt-0 last:pb-0"
+                      key={stop.key}
+                    >
+                      <span className="text-pretty font-medium text-foreground">
+                        {stop.place}
+                      </span>
+                      <span className="text-muted-foreground tabular-nums">
+                        {stop.when}
+                        {stop.moreEvents > 0
+                          ? ` · and ${stop.moreEvents} more ${stop.moreEvents === 1 ? "date" : "dates"}`
+                          : ""}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            ) : eventDate || location ? (
               <CardContent className="flex flex-col gap-0.5 px-5 pb-4 pt-0 text-sm text-muted-foreground">
                 {eventDate ? <p>{eventDate}</p> : null}
                 {location ? <p>{location}</p> : null}

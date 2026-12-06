@@ -19,6 +19,7 @@ export function ReviewSectionRow({
   complete,
   onClick,
   disabled = false,
+  multiline = false,
 }: {
   icon: LucideIcon;
   title: string;
@@ -26,10 +27,12 @@ export function ReviewSectionRow({
   complete: boolean;
   onClick: () => void;
   disabled?: boolean;
+  /** Show every line of the summary (one per "\n") instead of clamping to two. */
+  multiline?: boolean;
 }) {
   return (
     <button
-      aria-label={`${title}: ${summary}. ${complete ? "Complete" : "Needs attention"}`}
+      aria-label={`${title}: ${summary.replaceAll("\n", ", ")}. ${complete ? "Complete" : "Needs attention"}`}
       className={cn(
         "flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted disabled:opacity-50",
       )}
@@ -42,7 +45,12 @@ export function ReviewSectionRow({
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="text-base font-semibold text-foreground">{title}</span>
-        <span className="line-clamp-2 text-sm text-muted-foreground">
+        <span
+          className={cn(
+            "text-sm text-muted-foreground",
+            multiline ? "whitespace-pre-line" : "line-clamp-2",
+          )}
+        >
           {summary}
         </span>
       </span>

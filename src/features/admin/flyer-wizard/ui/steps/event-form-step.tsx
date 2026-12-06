@@ -7,7 +7,10 @@
  */
 import { useCallback, useMemo, useState } from "react";
 import { eventColorClassAt } from "../../lib/event-colors";
-import { formatDisplayDate } from "../../lib/format-event-summary";
+import {
+  formatDisplayDate,
+  formatDraftPlace,
+} from "../../lib/format-event-summary";
 import { validateEventDraft } from "../../lib/validate-wizard-step";
 import { createEmptyEventDraft } from "../../model/create-flyer-draft";
 import type { EventDraft, LineupView, StepIssues } from "../../model/types";
@@ -63,8 +66,14 @@ export function EventFormStep({ wizard }: WizardStepProps) {
   // Once submitted, errors follow the live local copy; before that the wizard's
   // own event issues (empty until `markEventFormAttempted`) are shown.
   const localIssues = useMemo<StepIssues>(
-    () => (attempted ? validateEventDraft(local, EVENT_VALIDATION) : {}),
-    [attempted, local],
+    () =>
+      attempted
+        ? validateEventDraft(local, {
+            ...EVENT_VALIDATION,
+            lineup: { events: draft.events, mainLocation: draft.location },
+          })
+        : {},
+    [attempted, local, draft.events, draft.location],
   );
   const issues: StepIssues = attempted ? localIssues : wizard.eventIssues;
 
@@ -128,6 +137,7 @@ export function EventFormStep({ wizard }: WizardStepProps) {
     >
       <EventForm
         colorClass={eventColorClassAt(colorIndex)}
+        flyerPlace={formatDraftPlace(draft)}
         issues={issues}
         onChange={patchLocal}
         value={local}

@@ -138,8 +138,16 @@ export function useFlyerWizard(opts: UseFlyerWizardOptions): FlyerWizardApi {
     return validateEventDraft(target, {
       requireTitle: true,
       requireUntil: draft.flyerType === "multi",
+      lineup: { events: draft.events, mainLocation: draft.location },
     });
-  }, [eventFormAttempted, lastEventAttempt, editingEvent, draft.flyerType]);
+  }, [
+    eventFormAttempted,
+    lastEventAttempt,
+    editingEvent,
+    draft.flyerType,
+    draft.events,
+    draft.location,
+  ]);
 
   const canContinue =
     step === "schedule" && draft.flyerType === "multi"
@@ -235,9 +243,15 @@ export function useFlyerWizard(opts: UseFlyerWizardOptions): FlyerWizardApi {
 
   const submitEvent = useCallback(
     (event: EventDraft, then: SubmitEventThen): boolean => {
+      const {
+        flyerType,
+        events,
+        location: mainLocation,
+      } = stateRef.current.draft;
       const problems = validateEventDraft(event, {
         requireTitle: true,
-        requireUntil: stateRef.current.draft.flyerType === "multi",
+        requireUntil: flyerType === "multi",
+        lineup: { events, mainLocation },
       });
       if (hasIssues(problems)) {
         setLastEventAttempt(event);

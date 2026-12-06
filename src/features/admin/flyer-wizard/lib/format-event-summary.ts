@@ -42,6 +42,14 @@ export function formatDraftPlace(
   );
 }
 
+/** An event's own place: venue name, else the composed address. '' when it uses the flyer's. */
+export function formatEventPlace(
+  event: Pick<EventDraft, "location" | "locationName">,
+): string {
+  if (!event.location) return "";
+  return formatDraftPlace(event);
+}
+
 function formatShortWeekdayDate(date: string): string {
   return parseDateLocal(date).toLocaleDateString("en-US", {
     weekday: "short",

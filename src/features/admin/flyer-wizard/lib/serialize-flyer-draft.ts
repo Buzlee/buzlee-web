@@ -8,6 +8,7 @@ import type {
   FlyerRpcInput,
   UpsertFlyerWithEventsInput,
 } from "@/entities/flyer/model/types";
+import type { GeocodedLocation } from "@/entities/location";
 import { composeAddressWithUnit } from "@/entities/location";
 import type {
   AgeRestrictionDraft,
@@ -52,18 +53,80 @@ export function eventDraftToSchedule(event: EventDraft): FlyerEventSchedule {
   };
 }
 
-/** Event rows for `upsert_flyer_with_events`. Single flyers mirror the flyer title onto their event. */
-export function buildEventInputs(draft: FlyerDraft): FlyerEventInput[] {
-  return draft.events.map((event, index) => {
-    const input: FlyerEventInput = {
-      ...eventDraftToSchedule(event),
-      title: draft.flyerType === "single" ? draft.title : event.title,
-      description: event.description.trim() ? event.description : null,
-      sort_order: index,
-    };
-    if (event.serverId) input.id = event.serverId;
-    return input;
-  });
+/** The stored `location` JSON of a flyer or an event. */
+function toStoredLocation(location: GeocodedLocation) {
+  return {
+    lat: location.lat,
+    lng: location.lng,
+    formatted_address: location.formatted_address,
+    unit: location.unit,
+    town_name: location.town_name,
+    provider: location.provider,
+  };
+}
+
+/** Looks each town name up once per save, however many addresses share it. */
+function createTownLookup(): (townName?: string) => Promise<string | null> {
+  const cache = new Map<string, Promise<string | null>>();
+  return (townName) => {
+    if (!townName) return Promise.resolve(null);
+    let pending = cache.get(townName);
+    if (!pending) {
+      pending = lookupTownId(townName);
+      cache.set(townName, pending);
+    }
+    return pending;
+  };
+}
+
+/** The event's own address, or null when it uses the flyer's. Single flyers have one address. */
+export function eventOwnLocation(
+  flyerType: FlyerDraft["flyerType"],
+  event: Pick<EventDraft, "location">,
+): GeocodedLocation | null {
+  return flyerType === "multi" ? (event.location ?? null) : null;
+}
+
+/**
+ * Event rows for `upsert_flyer_with_events`. Single flyers mirror the flyer
+ * title onto their event.
+ *
+ * Every row carries the `location` key: the database keeps the stored address
+ * of a row sent without it (so an older build cannot wipe one), and `null`
+ * is how "use the flyer's address" is saved.
+ */
+export async function buildEventInputs(
+  draft: FlyerDraft,
+  lookupTown: (
+    townName?: string,
+  ) => Promise<string | null> = createTownLookup(),
+): Promise<FlyerEventInput[]> {
+  return Promise.all(
+    draft.events.map(async (event, index) => {
+      const input: FlyerEventInput = {
+        ...eventDraftToSchedule(event),
+        title: draft.flyerType === "single" ? draft.title : event.title,
+        description: event.description.trim() ? event.description : null,
+        sort_order: index,
+        location: null,
+      };
+      if (event.serverId) input.id = event.serverId;
+
+      const location = eventOwnLocation(draft.flyerType, event);
+      if (location) {
+        input.location = toStoredLocation(location);
+        input.location_address = composeAddressWithUnit(
+          location.formatted_address,
+          location.unit,
+        );
+        input.location_name = event.locationName.trim()
+          ? event.locationName.trim()
+          : null;
+        input.town_id = await lookupTown(location.town_name);
+      }
+      return input;
+    }),
+  );
 }
 
 /**
@@ -115,13 +178,14 @@ export type SerializeContext = {
 export async function buildFlyerFields(
   draft: FlyerDraft,
   ctx: SerializeContext,
+  lookupTown: (townName?: string) => Promise<string | null> = lookupTownId,
 ): Promise<FlyerRpcInput> {
   const location = draft.location;
   if (!location) {
     throw new Error("A location is required to save a flyer");
   }
 
-  const townId = await lookupTownId(location.town_name);
+  const townId = await lookupTown(location.town_name);
 
   const fields: FlyerRpcInput = {
     business_id: ctx.businessId,
@@ -134,14 +198,7 @@ export async function buildFlyerFields(
       location.formatted_address,
       location.unit,
     ),
-    location: {
-      lat: location.lat,
-      lng: location.lng,
-      formatted_address: location.formatted_address,
-      unit: location.unit,
-      town_name: location.town_name,
-      provider: location.provider,
-    },
+    location: toStoredLocation(location),
     town_id: townId,
     external_link: draft.externalLink.trim() ? draft.externalLink.trim() : null,
     ...buildAgeRestrictionFields(draft.ageRestriction),
@@ -167,8 +224,10 @@ export async function buildUpsertInput(
   draft: FlyerDraft,
   ctx: SerializeContext,
 ): Promise<UpsertFlyerWithEventsInput> {
-  return {
-    flyer: await buildFlyerFields(draft, ctx),
-    events: buildEventInputs(draft),
-  };
+  const lookupTown = createTownLookup();
+  const [flyer, events] = await Promise.all([
+    buildFlyerFields(draft, ctx, lookupTown),
+    buildEventInputs(draft, lookupTown),
+  ]);
+  return { flyer, events };
 }

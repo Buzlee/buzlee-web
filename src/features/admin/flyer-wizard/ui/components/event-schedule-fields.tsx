@@ -149,6 +149,8 @@ export function EventScheduleFields({
     ...value,
     localId: "",
     serverId: null,
+    location: null,
+    locationName: "",
     title: "",
     description: "",
   });

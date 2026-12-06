@@ -28,6 +28,15 @@ export {
   type WeekdayCode,
 } from "./flyer-recurrence";
 export {
+  type FlyerStop,
+  findStopForEvent,
+  flyerStopKey,
+  formatStopPlace,
+  getFlyerStops,
+  MAX_FLYER_STOPS,
+  stopKeyFromCoordinate,
+} from "./flyer-stops";
+export {
   type EventTimeStatus,
   getEventTimeStatus,
   groupEventsByHorizon,

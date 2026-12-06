@@ -31,7 +31,19 @@ export type FlyerEventInput = Pick<
   | "recurrence_rule"
   | "recurrence_until"
   | "sort_order"
-> & { id?: string };
+> & {
+  id?: string;
+  /**
+   * The event's own address. `null` clears it (the event uses the flyer's
+   * address). A payload with no `location` key keeps the stored address, so
+   * current clients always send the key.
+   */
+  location?: FlyerEventInsert["location"];
+  location_address?: string | null;
+  location_name?: string | null;
+  /** A hint only: the database decides the town. */
+  town_id?: string | null;
+};
 
 /**
  * Flyer payload accepted by `upsert_flyer_with_events`. Schedule summary

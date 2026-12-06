@@ -33,10 +33,13 @@ const STATUS_LABEL: Partial<
  */
 export function FlyerLineup({
   events,
+  placeByEventId,
   now: nowProp,
 }: {
   /** Ordered flyer_events rows (sort_order, then starts_at). */
   events: FlyerEvent[];
+  /** Flyers with several addresses: the place of each event, shown on its row. */
+  placeByEventId?: Record<string, string>;
   /** Injectable clock for tests. */
   now?: Date;
 }) {
@@ -85,6 +88,7 @@ export function FlyerLineup({
                   event={event}
                   key={event.id}
                   now={now}
+                  place={placeByEventId?.[event.id]}
                   showSeparator={index < group.events.length - 1}
                 />
               ))}
@@ -99,11 +103,13 @@ export function FlyerLineup({
 function LineupRow({
   event,
   now,
+  place,
   ended,
   showSeparator,
 }: {
   event: FlyerEvent;
   now: Date;
+  place?: string;
   ended: boolean;
   showSeparator: boolean;
 }) {
@@ -120,7 +126,9 @@ function LineupRow({
 
   return (
     <li
-      aria-label={`${event.title}, ${line}`}
+      aria-label={
+        place ? `${event.title}, ${line}, ${place}` : `${event.title}, ${line}`
+      }
       className={cn(
         "relative flex items-start gap-3 px-4 py-3",
         ended && "opacity-50",
@@ -159,6 +167,11 @@ function LineupRow({
         <span className="text-[13px] leading-[18px] text-muted-foreground">
           {line}
         </span>
+        {place ? (
+          <span className="text-[13px] leading-[18px] text-muted-foreground">
+            {place}
+          </span>
+        ) : null}
         {event.description ? (
           <p className="mt-0.5 line-clamp-3 text-[13px] leading-[18px] text-foreground/80">
             {event.description}
