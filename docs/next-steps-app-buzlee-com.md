@@ -1,6 +1,6 @@
 # Next steps: `app.buzlee.com` (buzlee-web)
 
-Follow this order. Details of the architecture live in `buzlee-app` under `docs/implementation-plans/app-buzlee-com-auth-and-deeplinks.md`.
+Follow this order. The architecture plan that lived in `buzlee-app` (`docs/implementation-plans/app-buzlee-com-auth-and-deeplinks.md`) was deleted there in `af6cf1b`; read it through git if needed.
 
 ## 1. DNS (e.g. GoDaddy)
 
@@ -59,10 +59,12 @@ After deploy:
 - `$pageview` fires on every page. On `/flyer/[id]` (and `/flyer/[id]/checkin`) and `/business/[id]`, `<ShareContext>` registers `flyer_id` / `flyer_event_id` (from `?event=`) / `business_id` first so the pageview carries them.
 - `open in app tapped` fires from the "Open in app", "App Store" and "Google Play" buttons with `target` = `app` / `app_store` / `play_store` plus the same ids.
 - Store links carry attribution: App Store `?ct=share_flyer|share_business`, Play `&referrer=utm_source%3Dshare%26utm_content%3D<id>`.
-- Event catalog and dashboards: `buzlee-app/docs/POSTHOG_TRACKING_PLAN.md` (WP4).
+- Event names: `buzlee-app/src/shared/lib/analytics/events/`. The tracking plan (`buzlee-app/docs/POSTHOG_TRACKING_PLAN.md`) was deleted in buzlee-app `af6cf1b`.
 
 ## 8. Share page data (guest mode WP2)
 
 - `/flyer/[id]`, `/flyer/[id]/checkin` and `/business/[id]` read through the buzlee-app functions `get_public_flyer(p_id)` and `get_public_business(p_id)` (`src/shared/lib/supabase-public.ts`), never the tables. Since guest mode WP5 (migration `20261110000000`: dev and preview 2026-11-10, production 2026-12-05) the anon key reads no rows from `flyers`, `businesses`, `flyer_events` or `flyer_tags`.
 - There is no table-read fallback. It existed so the pages could ship before a database had the functions, and was removed after WP5 reached production (2026-12-05). A failed function call renders the page's not-found state.
+- A flyer with more than one address lists each place with its next date (`src/entities/flyer/lib/public-flyer-stops.ts`, since 2026-12-06).
+- Share page data is cached for 300 s (`revalidate` in `supabase-public.ts`), so an edit can take up to 5 minutes to show.
 - Deploys: push a commit to `preview` on its own before fast-forwarding `dev` to it. When both branches receive the same SHA at once, Vercel builds it once and the `preview.app.buzlee.com` alias stays on the previous build (2026-11-10).
