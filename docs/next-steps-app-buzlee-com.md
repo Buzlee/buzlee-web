@@ -63,6 +63,6 @@ After deploy:
 
 ## 8. Share page data (guest mode WP2)
 
-- `/flyer/[id]`, `/flyer/[id]/checkin` and `/business/[id]` read through the buzlee-app functions `get_public_flyer(p_id)` and `get_public_business(p_id)` (`src/shared/lib/supabase-public.ts`), never the tables. Since guest mode WP5 (dev and preview 2026-11-10, production later) the anon key reads no rows from `flyers`, `businesses`, `flyer_events` or `flyer_tags`.
-- A database without the functions answers PGRST202 and the pages fall back to the old table read. Remove the fallback once production has migration `20261109000100`.
+- `/flyer/[id]`, `/flyer/[id]/checkin` and `/business/[id]` read through the buzlee-app functions `get_public_flyer(p_id)` and `get_public_business(p_id)` (`src/shared/lib/supabase-public.ts`), never the tables. Since guest mode WP5 (migration `20261110000000`: dev and preview 2026-11-10, production 2026-12-05) the anon key reads no rows from `flyers`, `businesses`, `flyer_events` or `flyer_tags`.
+- There is no table-read fallback. It existed so the pages could ship before a database had the functions, and was removed after WP5 reached production (2026-12-05). A failed function call renders the page's not-found state.
 - Deploys: push a commit to `preview` on its own before fast-forwarding `dev` to it. When both branches receive the same SHA at once, Vercel builds it once and the `preview.app.buzlee.com` alias stays on the previous build (2026-11-10).
