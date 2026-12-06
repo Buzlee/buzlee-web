@@ -1,6 +1,7 @@
 // PORTED FROM buzlee-app/src/features/flyer-wizard/lib/section-status.ts — keep in sync; see docs/admin-sync.md
 import { formatAgeRestriction } from "@/entities/flyer/lib/age-restriction";
 import { formatFlyerEventsSummaryLine } from "@/entities/flyer/lib/flyer-helper";
+import { stopKeyFromCoordinate } from "@/entities/flyer/lib/flyer-stops";
 import { composeAddressWithUnit } from "@/entities/location";
 import type {
   FlyerDraft,
@@ -8,7 +9,7 @@ import type {
   SectionStatus,
   WizardStep,
 } from "../model/types";
-import { formatEventSummary } from "./format-event-summary";
+import { formatEventPlace, formatEventSummary } from "./format-event-summary";
 import { eventDraftToSchedule } from "./serialize-flyer-draft";
 import { parseAgeBoundMonths, validateStep } from "./validate-wizard-step";
 
@@ -72,7 +73,20 @@ function locationSummary(draft: FlyerDraft): string {
     draft.location.unit,
   );
   const name = draft.locationName.trim();
-  return name ? `${name}${SEP}${address}` : address;
+  const main = name ? `${name}${SEP}${address}` : address;
+  if (draft.flyerType !== "multi") return main;
+
+  // One line per address: the flyer's first, then each event address once.
+  const seen = new Set([stopKeyFromCoordinate(draft.location)]);
+  const lines = [main];
+  for (const event of draft.events) {
+    if (!event.location) continue;
+    const key = stopKeyFromCoordinate(event.location);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    lines.push(formatEventPlace(event));
+  }
+  return lines.join("\n");
 }
 
 function sectionTitle(key: SectionKey, draft: FlyerDraft): string {

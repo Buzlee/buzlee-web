@@ -1,10 +1,16 @@
 // PORTED FROM buzlee-app/src/features/flyer-wizard/lib/validate-wizard-step.ts — keep in sync; see docs/admin-sync.md
+
 import {
   type AgeUnit,
   ageToMonths,
   MAX_AGE_MONTHS,
 } from "@/entities/flyer/lib/age-restriction";
 import { combineDateAndTime } from "@/entities/flyer/lib/flyer-datetime";
+import {
+  MAX_FLYER_STOPS,
+  stopKeyFromCoordinate,
+} from "@/entities/flyer/lib/flyer-stops";
+import type { GeocodedLocation } from "@/entities/location";
 import { createEmptyEventDraft } from "../model/create-flyer-draft";
 import type {
   AgeRestrictionDraft,
@@ -86,11 +92,45 @@ export function validateEventSchedule(
   return {};
 }
 
+export const TOO_MANY_ADDRESSES = `A flyer can have up to ${MAX_FLYER_STOPS} addresses`;
+
+/**
+ * How many different addresses a lineup uses: each event's own address, plus
+ * the flyer's when any event falls back to it. Same count as the save
+ * function's limit. The flyer's address may not be set yet (its step comes
+ * after the lineup): it still counts as one.
+ */
+export function countDraftStops(
+  events: Pick<EventDraft, "location">[],
+  mainLocation: GeocodedLocation | null,
+): number {
+  const keys = new Set<string>();
+  let usesMain = false;
+  for (const event of events) {
+    if (event.location) keys.add(stopKeyFromCoordinate(event.location));
+    else usesMain = true;
+  }
+  if (usesMain)
+    keys.add(mainLocation ? stopKeyFromCoordinate(mainLocation) : "main");
+  return keys.size;
+}
+
+/** `event` put into `events` (replacing the entry with its localId, else appended). */
+function withEvent(events: EventDraft[], event: EventDraft): EventDraft[] {
+  return events.some((existing) => existing.localId === event.localId)
+    ? events.map((existing) =>
+        existing.localId === event.localId ? event : existing,
+      )
+    : [...events, event];
+}
+
 export type ValidateEventOptions = {
   /** Multi-event lineups name each event; single flyers reuse the flyer title. */
   requireTitle: boolean;
   /** "Repeats until" is required in lineups, optional for single flyers. */
   requireUntil: boolean;
+  /** Lineup the event belongs to. When given, the address limit is checked with this event in it. */
+  lineup?: { events: EventDraft[]; mainLocation: GeocodedLocation | null };
 };
 
 export function validateEventDraft(
@@ -101,6 +141,15 @@ export function validateEventDraft(
 
   if (options.requireTitle && !event.title.trim()) {
     issues.eventTitle = "Give this event a name";
+  }
+
+  if (event.location && options.lineup) {
+    const { events, mainLocation } = options.lineup;
+    if (
+      countDraftStops(withEvent(events, event), mainLocation) > MAX_FLYER_STOPS
+    ) {
+      issues.eventLocation = `${TOO_MANY_ADDRESSES}. Use one that another event already has.`;
+    }
   }
 
   if (!event.startDate) {
@@ -157,7 +206,11 @@ function validateSchedule(draft: FlyerDraft): StepIssues {
         validateEventDraft(event, { requireTitle: true, requireUntil: true }),
       ).length > 0,
   );
-  return anyInvalid ? { events: "One or more events need attention" } : {};
+  if (anyInvalid) return { events: "One or more events need attention" };
+  if (countDraftStops(draft.events, draft.location) > MAX_FLYER_STOPS) {
+    return { events: `${TOO_MANY_ADDRESSES}. Remove one from an event.` };
+  }
+  return {};
 }
 
 function validateDetails(draft: FlyerDraft): StepIssues {

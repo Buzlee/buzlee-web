@@ -138,6 +138,8 @@ export function ReviewStep({
             disabled={busy}
             icon={SECTION_ICONS[section.key]}
             key={section.key}
+            // The location row lists every address of a lineup.
+            multiline={section.key === "location"}
             onClick={() =>
               wizard.actions.jumpTo(section.step, { returnTo: "hub" })
             }

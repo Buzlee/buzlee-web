@@ -68,7 +68,10 @@ export function stepCopy(
     case "location":
       return {
         title: "Where is it?",
-        subtitle: "Add an address so your flyer shows up on the map.",
+        subtitle:
+          flyerType === "multi"
+            ? "Add the main address. Events without their own address use this one."
+            : "Add an address so your flyer shows up on the map.",
         primaryLabel: "Review flyer",
       };
     case "review":

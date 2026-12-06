@@ -61,6 +61,7 @@ provenance header added.
 | `src/entities/flyer/lib/flyer-recurrence.ts` | same | verbatim |
 | `src/entities/flyer/lib/flyer-occurrences.ts` | same | verbatim |
 | `src/entities/flyer/lib/lineup.ts` | same | verbatim; horizon grouping for the lineup |
+| `src/entities/flyer/lib/flyer-stops.ts` | same | verbatim (one `// Web fix:` — `nextStart!` → `?? 0`); stops of a multi-address flyer. `public-flyer-stops.ts` next to it is web-only (share page) |
 | `src/entities/flyer/lib/index.ts` | same | web barrel — pure helpers only (no RN animations / notifications / age-restriction) |
 | `src/shared/lib/date-local.ts` | same | verbatim; naive-local date helpers the flyer lib depends on |
 | `src/entities/catalog/model/types.ts` | same | verbatim; type dependency of business types |

@@ -6,11 +6,12 @@ import { Button } from "@/components/ui/button";
 import type { FlyerWithDetails } from "@/entities/flyer/model/types";
 import { FlyerArtwork } from "@/features/admin/flyers/flyer-artwork";
 import { formatFlyerWhen } from "@/features/admin/lib/flyer-when";
+import { getFlyerWhereLines } from "@/features/admin/lib/flyer-where";
 import { StatusChip } from "@/features/admin/shell/status-chip";
 import { coordinateFromFlyerLocation } from "../lib/map-coordinates";
 import { FlyerCard } from "./flyer-card";
 
-function Fact({ label, value }: { label: string; value: string }) {
+function Fact({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="flex gap-4 border-b border-border py-2.5 last:border-b-0">
       <span className="w-[96px] shrink-0 text-[13px] leading-5 font-medium text-muted-foreground">
@@ -42,6 +43,13 @@ export function FlyerDetailPanel({
   onShowOnMap?: (flyer: FlyerWithDetails) => void;
 }) {
   const tags = flyer.tags ?? [];
+  // Every address of the flyer: its own first, then each event address once.
+  const whereLines = getFlyerWhereLines(
+    flyer,
+    [flyer.location_name, flyer.location_address, flyer.town?.name]
+      .filter(Boolean)
+      .join(" · "),
+  );
   const hasCoordinate = coordinateFromFlyerLocation(flyer.location) !== null;
 
   return (
@@ -101,9 +109,15 @@ export function FlyerDetailPanel({
           <Fact
             label="Where"
             value={
-              [flyer.location_name, flyer.location_address, flyer.town?.name]
-                .filter(Boolean)
-                .join(" · ") || "Not provided"
+              whereLines.length > 0 ? (
+                <span className="flex flex-col gap-1">
+                  {whereLines.map((line) => (
+                    <span key={line}>{line}</span>
+                  ))}
+                </span>
+              ) : (
+                "Not provided"
+              )
             }
           />
           <Fact

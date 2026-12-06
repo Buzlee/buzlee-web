@@ -25,10 +25,26 @@ import { discoveryMapHref } from "@/features/admin/discovery/lib/discovery-href"
 import { FlyerArtwork } from "@/features/admin/flyers/flyer-artwork";
 import { FlyerLineup } from "@/features/admin/flyers/flyer-lineup";
 import { formatFlyerWhen } from "@/features/admin/lib/flyer-when";
+import {
+  getEventPlaces,
+  getFlyerWhereLines,
+} from "@/features/admin/lib/flyer-where";
 import { formatRelativeTime } from "@/features/admin/lib/format";
 import { PageHeader } from "@/features/admin/shell/page-header";
 import { StatusChip } from "@/features/admin/shell/status-chip";
 import { cn } from "@/lib/utils";
+
+/** One address per line; a flyer with several addresses lists them all. */
+function WhereLines({ lines }: { lines: string[] }) {
+  if (lines.length === 0) return "Not provided";
+  return (
+    <span className="flex flex-col gap-1">
+      {lines.map((line) => (
+        <span key={line}>{line}</span>
+      ))}
+    </span>
+  );
+}
 
 function FactRow({
   label,
@@ -228,7 +244,12 @@ export function FlyerReviewScreen() {
                 <ChevronRight className="size-4 shrink-0 text-muted-foreground/60 transition-transform duration-150 ease-out-strong group-hover:translate-x-0.5 motion-reduce:transition-none" />
               </Link>
 
-              {isMulti ? <FlyerLineup events={flyer.events} /> : null}
+              {isMulti ? (
+                <FlyerLineup
+                  events={flyer.events}
+                  placeByEventId={getEventPlaces(flyer)}
+                />
+              ) : null}
 
               <section aria-label="Flyer details">
                 {!isMulti ? (
@@ -237,9 +258,14 @@ export function FlyerReviewScreen() {
                 <FactRow
                   label="Where"
                   value={
-                    [flyer.location_address, flyer.town_name]
-                      .filter(Boolean)
-                      .join(" · ") || "Not provided"
+                    <WhereLines
+                      lines={getFlyerWhereLines(
+                        flyer,
+                        [flyer.location_address, flyer.town_name]
+                          .filter(Boolean)
+                          .join(" · "),
+                      )}
+                    />
                   }
                 />
                 <FactRow

@@ -15,6 +15,23 @@
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/**
+ * One event of a flyer. An event with its own address carries all three
+ * location fields; all null means it is held at the flyer's address.
+ */
+export type PublicFlyerEvent = {
+  id: string;
+  title: string;
+  starts_at: string;
+  ends_at: string | null;
+  recurrence_rule: string | null;
+  recurrence_until: string | null;
+  location_name: string | null;
+  location_address: string | null;
+  /** `{ lat, lng, ... }`, same shape as the flyer's. */
+  location: unknown;
+};
+
 export type PublicFlyer = {
   id: string;
   title: string;
@@ -23,6 +40,10 @@ export type PublicFlyer = {
   event_end_date: string | null;
   location_name: string | null;
   location_address: string;
+  /** `{ lat, lng, ... }` of the main address. */
+  location: unknown;
+  /** In lineup order. Empty on a database without the event-address migration. */
+  events: PublicFlyerEvent[];
   cover_photo_url: string | null;
   media_url: string;
   media_type: string;
@@ -93,6 +114,22 @@ function stringOrNull(value: unknown): string | null {
   return typeof value === "string" ? value : null;
 }
 
+function toPublicFlyerEvent(row: unknown): PublicFlyerEvent | null {
+  if (!isRecord(row) || typeof row.id !== "string") return null;
+  if (typeof row.starts_at !== "string") return null;
+  return {
+    id: row.id,
+    title: stringOrNull(row.title) ?? "",
+    starts_at: row.starts_at,
+    ends_at: stringOrNull(row.ends_at),
+    recurrence_rule: stringOrNull(row.recurrence_rule),
+    recurrence_until: stringOrNull(row.recurrence_until),
+    location_name: stringOrNull(row.location_name),
+    location_address: stringOrNull(row.location_address),
+    location: isRecord(row.location) ? row.location : null,
+  };
+}
+
 /** `get_public_flyer` JSON to the shape the flyer page renders. */
 function toPublicFlyer(row: unknown): PublicFlyer | null {
   if (!isRecord(row) || typeof row.id !== "string") return null;
@@ -108,6 +145,10 @@ function toPublicFlyer(row: unknown): PublicFlyer | null {
     event_end_date: stringOrNull(row.event_end_date),
     location_name: stringOrNull(row.location_name),
     location_address: stringOrNull(row.location_address) ?? "",
+    location: isRecord(row.location) ? row.location : null,
+    events: Array.isArray(row.events)
+      ? row.events.flatMap((event) => toPublicFlyerEvent(event) ?? [])
+      : [],
     cover_photo_url: stringOrNull(row.cover_photo_url),
     media_url: stringOrNull(row.media_url) ?? "",
     media_type: stringOrNull(row.media_type) ?? "",

@@ -46,6 +46,8 @@ export function createEmptyEventDraft(
     recurrence: "none",
     weeklyDays: [],
     recurrenceUntil: "",
+    location: null,
+    locationName: "",
     ...partial,
   };
 }
@@ -126,13 +128,60 @@ function scheduleFieldsFromRow(
   };
 }
 
+type StoredLocation = {
+  lat?: unknown;
+  lng?: unknown;
+  formatted_address?: unknown;
+  unit?: unknown;
+  town_name?: unknown;
+  provider?: unknown;
+};
+
+/**
+ * A flyer's or an event's stored address. Same logic as the old form hydration: lenient (no bounds check) and falls
+ * back to `location_address` when the JSON has no formatted_address.
+ */
+function locationFromStored(row: {
+  location?: unknown;
+  location_address?: string | null;
+}): GeocodedLocation | null {
+  const stored = row.location as StoredLocation | null;
+  if (!stored || typeof stored !== "object") return null;
+  if (typeof stored.lat !== "number" || typeof stored.lng !== "number")
+    return null;
+  if (!stored.lat || !stored.lng) return null;
+
+  const formatted =
+    typeof stored.formatted_address === "string" &&
+    stored.formatted_address.trim()
+      ? stored.formatted_address
+      : (row.location_address ?? "");
+
+  return {
+    lat: stored.lat,
+    lng: stored.lng,
+    formatted_address: formatted,
+    unit:
+      typeof stored.unit === "string" && stored.unit.trim()
+        ? stored.unit
+        : undefined,
+    town_name:
+      typeof stored.town_name === "string" ? stored.town_name : undefined,
+    // Preserve the stored provider; default legacy rows (no provider) to 'maptiler'.
+    provider: stored.provider === "geoapify" ? "geoapify" : "maptiler",
+  };
+}
+
 export function eventDraftFromFlyerEvent(event: FlyerEvent): EventDraft {
+  const location = locationFromStored(event);
   return {
     localId: createLocalId(),
     serverId: event.id,
     title: event.title ?? "",
     description: event.description ?? "",
     ...scheduleFieldsFromRow(event),
+    location,
+    locationName: location ? (event.location_name ?? "") : "",
     checkInCount: event.check_in_count ?? 0,
   };
 }
@@ -157,49 +206,6 @@ function sortEvents(events: FlyerEvent[]): FlyerEvent[] {
       (a.sort_order ?? 0) - (b.sort_order ?? 0) ||
       a.starts_at.localeCompare(b.starts_at),
   );
-}
-
-type StoredLocation = {
-  lat?: unknown;
-  lng?: unknown;
-  formatted_address?: unknown;
-  unit?: unknown;
-  town_name?: unknown;
-  provider?: unknown;
-};
-
-/**
- * Same logic as the old form hydration: lenient (no bounds check) and falls
- * back to `location_address` when the JSON has no formatted_address.
- */
-function locationFromFlyer(
-  flyer: Pick<FlyerWithDetails, "location" | "location_address">,
-): GeocodedLocation | null {
-  const stored = flyer.location as StoredLocation | null;
-  if (!stored || typeof stored !== "object") return null;
-  if (typeof stored.lat !== "number" || typeof stored.lng !== "number")
-    return null;
-  if (!stored.lat || !stored.lng) return null;
-
-  const formatted =
-    typeof stored.formatted_address === "string" &&
-    stored.formatted_address.trim()
-      ? stored.formatted_address
-      : flyer.location_address;
-
-  return {
-    lat: stored.lat,
-    lng: stored.lng,
-    formatted_address: formatted,
-    unit:
-      typeof stored.unit === "string" && stored.unit.trim()
-        ? stored.unit
-        : undefined,
-    town_name:
-      typeof stored.town_name === "string" ? stored.town_name : undefined,
-    // Preserve the stored provider; default legacy rows (no provider) to 'maptiler'.
-    provider: stored.provider === "geoapify" ? "geoapify" : "maptiler",
-  };
 }
 
 function ageRestrictionFromFlyer(flyer: FlyerWithDetails): AgeRestrictionDraft {
@@ -268,7 +274,7 @@ export function createDraftFromFlyer(
     categoryId: flyer.category_id ?? "",
     tagIds,
     ageRestriction: ageRestrictionFromFlyer(flyer),
-    location: locationFromFlyer(flyer),
+    location: locationFromStored(flyer),
     locationName: flyer.location_name ?? "",
     externalLink: flyer.external_link ?? "",
     visibility: flyer.visibility ?? "public",

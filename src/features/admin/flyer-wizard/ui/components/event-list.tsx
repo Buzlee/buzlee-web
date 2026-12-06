@@ -4,7 +4,10 @@ import { ChevronRight, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { eventColorClassAt } from "../../lib/event-colors";
-import { formatEventSummary } from "../../lib/format-event-summary";
+import {
+  formatEventPlace,
+  formatEventSummary,
+} from "../../lib/format-event-summary";
 import type { EventDraft } from "../../model/types";
 
 const DEFAULT_EMPTY_HINT =
@@ -38,10 +41,15 @@ export function EventList({
           {events.map((event, index) => {
             const title = event.title.trim() || UNTITLED_EVENT;
             const summary = formatEventSummary(event) || "Set a date";
+            const place = formatEventPlace(event);
             return (
               <li key={event.localId}>
                 <button
-                  aria-label={`${title}, ${summary}`}
+                  aria-label={
+                    place
+                      ? `${title}, ${summary}, ${place}`
+                      : `${title}, ${summary}`
+                  }
                   className={cn(
                     "flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted disabled:opacity-50",
                   )}
@@ -59,6 +67,11 @@ export function EventList({
                     <span className="truncate text-sm text-muted-foreground">
                       {summary}
                     </span>
+                    {place ? (
+                      <span className="truncate text-sm text-muted-foreground">
+                        {place}
+                      </span>
+                    ) : null}
                   </span>
                   <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
                 </button>

@@ -696,11 +696,15 @@ export type Database = {
           ends_at: string | null;
           flyer_id: string;
           id: string;
+          location: Json | null;
+          location_address: string | null;
+          location_name: string | null;
           recurrence_rule: string | null;
           recurrence_until: string | null;
           sort_order: number;
           starts_at: string;
           title: string;
+          town_id: string | null;
           updated_at: string;
         };
         Insert: {
@@ -710,11 +714,15 @@ export type Database = {
           ends_at?: string | null;
           flyer_id: string;
           id?: string;
+          location?: Json | null;
+          location_address?: string | null;
+          location_name?: string | null;
           recurrence_rule?: string | null;
           recurrence_until?: string | null;
           sort_order?: number;
           starts_at: string;
           title: string;
+          town_id?: string | null;
           updated_at?: string;
         };
         Update: {
@@ -724,11 +732,15 @@ export type Database = {
           ends_at?: string | null;
           flyer_id?: string;
           id?: string;
+          location?: Json | null;
+          location_address?: string | null;
+          location_name?: string | null;
           recurrence_rule?: string | null;
           recurrence_until?: string | null;
           sort_order?: number;
           starts_at?: string;
           title?: string;
+          town_id?: string | null;
           updated_at?: string;
         };
         Relationships: [
@@ -739,6 +751,13 @@ export type Database = {
             referencedRelation: "flyers";
             referencedColumns: ["id"];
           },
+          {
+            foreignKeyName: "flyer_events_town_id_fkey";
+            columns: ["town_id"];
+            isOneToOne: false;
+            referencedRelation: "towns";
+            referencedColumns: ["id"];
+          },
         ];
       };
       flyer_shares: {
@@ -747,13 +766,15 @@ export type Database = {
           id: string;
           share_token: string;
           shared_at: string;
+          shared_on: string | null;
           user_id: string | null;
         };
         Insert: {
           flyer_id: string;
           id?: string;
-          share_token: string;
+          share_token?: string;
           shared_at?: string;
+          shared_on?: string | null;
           user_id?: string | null;
         };
         Update: {
@@ -761,6 +782,7 @@ export type Database = {
           id?: string;
           share_token?: string;
           shared_at?: string;
+          shared_on?: string | null;
           user_id?: string | null;
         };
         Relationships: [
@@ -776,6 +798,35 @@ export type Database = {
             columns: ["user_id"];
             isOneToOne: false;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      flyer_stats: {
+        Row: {
+          flyer_id: string;
+          share_count: number;
+          updated_at: string;
+          view_count: number;
+        };
+        Insert: {
+          flyer_id: string;
+          share_count?: number;
+          updated_at?: string;
+          view_count?: number;
+        };
+        Update: {
+          flyer_id?: string;
+          share_count?: number;
+          updated_at?: string;
+          view_count?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "flyer_stats_flyer_id_fkey";
+            columns: ["flyer_id"];
+            isOneToOne: true;
+            referencedRelation: "flyers";
             referencedColumns: ["id"];
           },
         ];
@@ -823,6 +874,7 @@ export type Database = {
           user_id: string | null;
           view_type: string;
           viewed_at: string;
+          viewed_on: string | null;
         };
         Insert: {
           flyer_id: string;
@@ -830,6 +882,7 @@ export type Database = {
           user_id?: string | null;
           view_type: string;
           viewed_at?: string;
+          viewed_on?: string | null;
         };
         Update: {
           flyer_id?: string;
@@ -837,6 +890,7 @@ export type Database = {
           user_id?: string | null;
           view_type?: string;
           viewed_at?: string;
+          viewed_on?: string | null;
         };
         Relationships: [
           {
@@ -867,6 +921,7 @@ export type Database = {
           category_id: string;
           check_in_count: number;
           cover_photo_url: string | null;
+          cover_blurhash: string | null;
           created_at: string;
           deleted_at: string | null;
           deleted_by: string | null;
@@ -895,6 +950,7 @@ export type Database = {
           status: Database["public"]["Enums"]["flyer_status"];
           title: string;
           town_id: string | null;
+          town_ids: string[];
           updated_at: string;
           view_count: number;
           visibility: Database["public"]["Enums"]["flyer_visibility"];
@@ -910,6 +966,7 @@ export type Database = {
           category_id: string;
           check_in_count?: number;
           cover_photo_url?: string | null;
+          cover_blurhash?: string | null;
           created_at?: string;
           deleted_at?: string | null;
           deleted_by?: string | null;
@@ -938,6 +995,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["flyer_status"];
           title: string;
           town_id?: string | null;
+          town_ids?: string[];
           updated_at?: string;
           view_count?: number;
           visibility?: Database["public"]["Enums"]["flyer_visibility"];
@@ -953,6 +1011,7 @@ export type Database = {
           category_id?: string;
           check_in_count?: number;
           cover_photo_url?: string | null;
+          cover_blurhash?: string | null;
           created_at?: string;
           deleted_at?: string | null;
           deleted_by?: string | null;
@@ -981,6 +1040,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["flyer_status"];
           title?: string;
           town_id?: string | null;
+          town_ids?: string[];
           updated_at?: string;
           view_count?: number;
           visibility?: Database["public"]["Enums"]["flyer_visibility"];
@@ -1230,6 +1290,39 @@ export type Database = {
           },
         ];
       };
+      resident_interests: {
+        Row: {
+          created_at: string;
+          flyer_category_id: string;
+          resident_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          flyer_category_id: string;
+          resident_id: string;
+        };
+        Update: {
+          created_at?: string;
+          flyer_category_id?: string;
+          resident_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "resident_interests_flyer_category_id_fkey";
+            columns: ["flyer_category_id"];
+            isOneToOne: false;
+            referencedRelation: "flyer_categories";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "resident_interests_resident_id_fkey";
+            columns: ["resident_id"];
+            isOneToOne: false;
+            referencedRelation: "residents";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       resident_saved_flyers: {
         Row: {
           flyer_id: string;
@@ -1442,6 +1535,10 @@ export type Database = {
         Args: { p_business_id: string };
         Returns: boolean;
       };
+      auth_user_can_count_flyer_engagement: {
+        Args: { p_flyer_id: string };
+        Returns: boolean;
+      };
       auth_user_can_manage_flyer: {
         Args: { p_flyer_id: string };
         Returns: boolean;
@@ -1515,6 +1612,10 @@ export type Database = {
           p_starts_at: string;
         };
         Returns: string;
+      };
+      flyer_recurrence_rule_is_valid: {
+        Args: { p_rule: string };
+        Returns: boolean;
       };
       from_naive_ts: { Args: { p: string }; Returns: string };
       get_admin_deleted_businesses: {
@@ -1612,6 +1713,19 @@ export type Database = {
         Args: { p_flyer_id: string };
         Returns: undefined;
       };
+      get_guest_discovery: {
+        Args: {
+          p_lng?: number | null;
+          p_lat?: number | null;
+          p_focus_flyer_id?: string | null;
+        };
+        Returns: Json;
+      };
+      get_public_business: { Args: { p_id: string }; Returns: Json };
+      get_public_flyer: { Args: { p_id: string }; Returns: Json };
+      record_flyer_share: { Args: { p_flyer_id: string }; Returns: boolean };
+      record_flyer_view: { Args: { p_flyer_id: string }; Returns: boolean };
+      resolve_guest_ref: { Args: { p_ref: string }; Returns: string | null };
       reject_business_claim: {
         Args: { p_claim_id: string; p_reason: string };
         Returns: string;
@@ -1624,6 +1738,10 @@ export type Database = {
           p_tag_ids?: string[];
         };
         Returns: Database["public"]["Tables"]["flyers"]["Row"];
+      };
+      set_resident_interests: {
+        Args: { p_category_ids?: string[] };
+        Returns: string[];
       };
       submit_business_claim_with_token: {
         Args: {
