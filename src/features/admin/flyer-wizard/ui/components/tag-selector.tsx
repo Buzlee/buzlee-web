@@ -1,11 +1,15 @@
 "use client";
 
+import { useState } from "react";
 import { useTags } from "@/entities/catalog";
-import { ChoiceChips } from "./choice-chips";
+import { ChipPicker } from "./chip-picker";
+
+const VISIBLE_TAG_COUNT = 12;
 
 /**
  * Multi-select tag chips over the catalog `tags` table (the app's
- * `TagSelector` minus tag creation, which is an owner-side feature).
+ * `TagSelector` minus tag creation, which is an owner-side feature):
+ * search, picked tags pinned first, the rest behind `+n more`.
  */
 export function TagSelector({
   selectedTagIds,
@@ -18,6 +22,7 @@ export function TagSelector({
   maxTags: number;
   disabled?: boolean;
 }) {
+  const [search, setSearch] = useState("");
   const { data: tags = [], isLoading } = useTags();
   if (isLoading) {
     return <p className="text-sm text-muted-foreground">Loading tags…</p>;
@@ -30,14 +35,24 @@ export function TagSelector({
   const atLimit = selectedTagIds.length >= maxTags;
   return (
     <div className="flex flex-col gap-2">
-      <ChoiceChips
+      <ChipPicker
         aria-label="Tags"
         disabled={disabled}
+        items={tags}
+        labelPrefix="#"
         maxSelected={maxTags}
-        multiple
-        onChange={onTagsChange}
-        options={tags.map((tag) => ({ value: tag.id, label: tag.name }))}
-        value={selectedTagIds}
+        onSearch={setSearch}
+        onToggle={(id) =>
+          onTagsChange(
+            selectedTagIds.includes(id)
+              ? selectedTagIds.filter((tagId) => tagId !== id)
+              : [...selectedTagIds, id],
+          )
+        }
+        search={search}
+        searchPlaceholder="Search tags"
+        selectedIds={selectedTagIds}
+        visibleCount={VISIBLE_TAG_COUNT}
       />
       <p className="text-xs text-muted-foreground">
         {atLimit

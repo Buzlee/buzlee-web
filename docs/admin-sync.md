@@ -22,9 +22,9 @@ re-synced (not diverged) when the app changes.
 - `src/proxy.ts` rewrites every `/admin/*` request to a 404, and
 - the `/admin/(dashboard)` layout + sign-in page call `notFound()`.
 
-Set the env vars in Vercel for **Development and Preview ONLY**.
-**Production is intentionally left unset** so `/admin` 404s there until
-the dashboard is cleared for production.
+The env vars are set in Vercel for Development, Preview and Production.
+`/admin` is live on `app.buzlee.com` since the 2026-09-25 release.
+Removing either var from an environment turns the dashboard off there.
 
 Local setup: `pnpm dlx vercel env pull .env.local` (after the vars exist
 in Vercel), or add the two vars to `.env.local` by hand. The build must
@@ -37,7 +37,7 @@ provenance header added.
 
 | buzlee-app source | buzlee-web dest | notes |
 | --- | --- | --- |
-| `src/types/database.ts` | `src/types/database.ts` | verbatim; regenerate in buzlee-app via `pnpm db:types`, then re-copy |
+| `src/types/database.ts` | `src/types/database.ts` | verbatim; regenerate in buzlee-app via `pnpm db:types <branch>`, then re-copy |
 | `src/entities/admin/api/admin-queries.ts` | same | verbatim |
 | `src/entities/admin/api/use-admin.ts` | same | see “Web adaptations” |
 | `src/entities/admin/model/types.ts` | same | verbatim |
@@ -57,12 +57,12 @@ provenance header added.
 | `src/entities/admin/lib/send-business-claim-invite.ts` | same | verbatim; extra dependency of use-admin.ts |
 | `src/entities/business/model/types.ts` | same | verbatim (types only) |
 | `src/entities/flyer/model/types.ts` | same | verbatim (types only) |
-| `src/entities/flyer/lib/flyer-helper.ts` | same | verbatim; schedule/occurrence formatters |
+| `src/entities/flyer/lib/flyer-helper.ts` | same | web trim — omits `getOwnFlyerStatusLabel`; schedule/occurrence formatters |
 | `src/entities/flyer/lib/flyer-recurrence.ts` | same | verbatim |
 | `src/entities/flyer/lib/flyer-occurrences.ts` | same | verbatim |
 | `src/entities/flyer/lib/lineup.ts` | same | verbatim; horizon grouping for the lineup |
 | `src/entities/flyer/lib/flyer-stops.ts` | same | verbatim (one `// Web fix:` — `nextStart!` → `?? 0`); stops of a multi-address flyer. `public-flyer-stops.ts` next to it is web-only (share page) |
-| `src/entities/flyer/lib/index.ts` | same | web barrel — pure helpers only (no RN animations / notifications / age-restriction) |
+| `src/entities/flyer/lib/index.ts` | same | web barrel — pure helpers only (no RN animations / notifications) |
 | `src/shared/lib/date-local.ts` | same | verbatim; naive-local date helpers the flyer lib depends on |
 | `src/entities/catalog/model/types.ts` | same | verbatim; type dependency of business types |
 | `src/entities/business-claim/api/business-claim-queries.ts` | same | verbatim |
@@ -85,7 +85,7 @@ provenance header added.
 | `src/features/flyer-wizard/lib/serialize-flyer-draft.ts` | same | verbatim; builds the `upsert_flyer_with_events` payload |
 | `src/features/flyer-wizard/lib/validate-wizard-step.ts` | same | verbatim (one `// Web fix:` — `Number.isNaN`) |
 | `src/features/flyer-wizard/lib/section-status.ts` | same | verbatim |
-| `src/features/flyer-wizard/lib/format-event-summary.ts` | same | verbatim |
+| `src/features/flyer-wizard/lib/format-event-summary.ts` | `src/features/admin/flyer-wizard/lib/format-event-summary.ts` | web trim — omits `formatPlaceShort` / `placeParts` |
 | `src/features/flyer-wizard/lib/local-id.ts` | same | `crypto.randomUUID` instead of expo-crypto |
 | `src/features/flyer-wizard/lib/event-colors.ts` | same | same three tokens (`--chart-1`, `--primary`, `--chart-5`) as Tailwind classes |
 | `src/features/flyer-wizard/model/wizard-api.ts` | same | trimmed — no date/time sheet, no `saveAndExit` / `discardLocal`; `exit()` added |
@@ -106,10 +106,10 @@ provenance header added.
 | `src/features/discovery/lib/filter-state-to-flyer-filters.ts` | `src/features/admin/discovery/lib/…` | verbatim (tags no longer mapped, 2026-09-25) |
 | `src/features/filter/lib/tag-facets.ts` | `src/features/admin/discovery/lib/tag-facets.ts` | verbatim (2026-09-25) |
 | `src/features/filter/model/use-tag-faceted-flyers.ts` | `src/features/admin/discovery/model/use-tag-faceted-flyers.ts` | verbatim (2026-09-25); the filter sheet lists only tags on the screen's flyers, with counts |
-| `src/features/discovery/lib/group-flyers-by-time-period.ts` | same | verbatim |
-| `src/features/map/lib/map-constants.ts` | same | web trim — `MAP_ZOOM`, `MAP_BOUNDARIES`, `NATIVE_CLUSTER` (carousel/marker sizing constants omitted) |
-| `src/features/map/lib/map-coordinates.ts` | same | web trim — `MapCoordinate`, `isValidCoordinate`, `coordinateFromFlyerLocation` |
-| `src/features/map/lib/flyers-to-geojson.ts` | same | verbatim |
+| `src/features/discovery/lib/group-flyers-by-time-period.ts` | `src/features/admin/discovery/lib/group-flyers-by-time-period.ts` | verbatim |
+| `src/features/map/lib/map-constants.ts` | `src/features/admin/discovery/lib/map-constants.ts` | web trim — `MAP_ZOOM`, `MAP_BOUNDARIES`, `NATIVE_CLUSTER` (carousel/marker sizing constants omitted) |
+| `src/features/map/lib/map-coordinates.ts` | `src/features/admin/discovery/lib/map-coordinates.ts` | web trim — `MapCoordinate`, `isValidCoordinate`, `coordinateFromFlyerLocation` |
+| `src/features/map/lib/flyers-to-geojson.ts` | `src/features/admin/discovery/lib/flyers-to-geojson.ts` | verbatim |
 | `src/entities/flyer/api/flyer-queries.ts` (`getDateRangeFromPreset`, `fetchFlyersCore`, `fetchFlyers`) | same | verbatim additions to the existing web trim (2026-09-10) |
 | `src/entities/flyer/api/use-flyer.ts` (`useFlyers`) | same | verbatim addition (`keepPreviousData`, 30s `staleTime` when `isLive`) |
 
@@ -369,20 +369,28 @@ model/types.ts and used for the sidebar nav counts.
 - `src/features/admin/lib/flyer-when.ts` — `formatFlyerWhen(flyer)` shared by
   the flyer review screen and the discovery cards/panel (multi-event summary
   line, single-event line, legacy fallback).
+- `src/features/admin/lib/flyer-where.ts` — web-only. Lists each address of
+  a flyer for the review screen, the lineup and the discovery panel
+  (multi-address flyers, 2026-12-06).
+- Flyer wizard, multi-address (2026-12-06): an event in a lineup can take its
+  own address and location name (`ui/components/event-form.tsx`), capped at
+  15 addresses per flyer like the app (`MAX_FLYER_STOPS`, `countDraftStops`).
 
 ## RPC / edge-function contract
 
 Everything the dashboard calls that is not a plain table select/update:
 
-RPCs (SECURITY DEFINER unless noted; all gated on `is_admin()` in SQL):
+RPCs (SECURITY DEFINER unless noted; the admin RPCs are gated on `is_admin()` in SQL, the flyer save RPCs rely on RLS):
 
 - `count_businesses_by_status()` — dashboard stats
-- `count_flyers_by_status()` — dashboard stats. **Only groups pending / approved / rejected** (the SQL filters those three), so `flyers.live` / `flyers.expired` are never present. Web-only fix: `entities/admin/api/live-flyer-count.ts` (head count of `flyers` where `status = 'live'` and `deleted_at IS NULL`) feeds the sidebar Flyers count and the Inbox "Live flyers" total; the Flyers screen's Live / Expired chips count their own lists. Mobile still reads `counts?.flyers['live'] ?? 0` on the admin index — same bug there.
+- `count_flyers_by_status()` — dashboard stats. Returns every flyer status since buzlee-app migration `20260922000000` (admin only; other callers get no rows). Before that it returned only pending / approved / rejected, so the web still counts live flyers itself: `entities/admin/api/live-flyer-count.ts` (head count of `flyers` where `status = 'live'` and `deleted_at IS NULL`) feeds the sidebar Flyers count and the Inbox "Live flyers" total; the Flyers screen's Live / Expired chips count their own lists. The app has the same workaround in `src/entities/admin/api/flyer-status-count.ts`. Both can now be removed.
 - `get_admin_residents()` — resident directory incl. auth email
 - `get_admin_deleted_businesses()` — soft-deleted rows hidden by RLS
 - `admin_soft_delete_entity(p_entity, p_id)` — 15-day retention delete
 - `admin_restore_entity(p_entity, p_id)` — undo soft delete
-- `upsert_flyer_with_events(p_flyer, p_events)` — flyer wizard create/edit (id-preserving event replace)
+- `save_flyer_with_tags(...)` — flyer wizard and batch upload create/edit: flyer, events and tags in one transaction. Every event row carries the `location` key (`null` = the flyer's address)
+- `upsert_flyer_with_events(p_flyer, p_events)` — the older save (id-preserving event replace); still called as the fallback when `save_flyer_with_tags` is missing
+- `validate_business_claim_token(...)` — in the ported claim queries
 - `get_business_member_count(p_business_id)` — "Members only" helper copy in the wizard
 - `approve_business_claim(p_claim_id)` — claim approval (atomic)
 - `reject_business_claim(p_claim_id, p_reason)` — claim rejection
@@ -395,6 +403,7 @@ Edge functions (invoked with the user's JWT; they authorize admin):
 - `business-claim-invite` — “claim your business” invite email
 - `business-claim-approved-email` — claim-approved email
 - `member-flyer-notify` — notifies business members when a flyer goes live (wizard publish / edit of a live flyer)
+- `geocode-autocomplete` — address search for the business form and the flyer wizard (the flyer's address and an event's own address)
 
 Direct table access relies on admin RLS policies for: `businesses`
 (select/insert/update), `flyers` (select/update/delete), `flyer_tags`

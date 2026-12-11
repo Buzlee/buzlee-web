@@ -12,7 +12,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { useTags, useTowns } from "@/entities/catalog/api/use-catalog";
-import { SearchInput } from "@/features/admin/components/search-input";
+import { ChipPicker } from "@/features/admin/flyer-wizard/ui/components/chip-picker";
 import { ChoiceChips } from "@/features/admin/flyer-wizard/ui/components/choice-chips";
 import type { TagFacet } from "../lib/tag-facets";
 import { DATE_PRESETS, TIME_OF_DAY_OPTIONS } from "../model/filter-types";
@@ -34,91 +34,6 @@ function Section({
       <h3 className="text-sm font-semibold text-foreground">{title}</h3>
       {children}
     </section>
-  );
-}
-
-/**
- * Multi-select chip list with the app's "pin selected to the top, then show
- * N with a `+n more` toggle" behaviour, plus an optional search box.
- */
-function ChipPicker({
-  items,
-  selectedIds,
-  onToggle,
-  visibleCount,
-  search,
-  onSearch,
-  searchPlaceholder,
-  leading,
-  labelPrefix = "",
-}: {
-  /** `count` is shown after the name when present (tag facets). */
-  items: { id: string; name: string; count?: number }[];
-  selectedIds: string[];
-  onToggle: (id: string) => void;
-  visibleCount: number;
-  search: string;
-  onSearch: (value: string) => void;
-  searchPlaceholder: string;
-  leading?: React.ReactNode;
-  labelPrefix?: string;
-}) {
-  const [expanded, setExpanded] = useState(false);
-
-  const sorted = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    const filtered = q
-      ? items.filter((item) => item.name.toLowerCase().includes(q))
-      : items;
-    const selected = filtered.filter((item) => selectedIds.includes(item.id));
-    const unselected = filtered.filter(
-      (item) => !selectedIds.includes(item.id),
-    );
-    return [...selected, ...unselected];
-  }, [items, search, selectedIds]);
-
-  const visible = expanded || search ? sorted : sorted.slice(0, visibleCount);
-  const hiddenCount = sorted.length - visibleCount;
-
-  return (
-    <div className="flex flex-col gap-3">
-      {items.length > visibleCount ? (
-        <SearchInput
-          onChange={onSearch}
-          placeholder={searchPlaceholder}
-          value={search}
-        />
-      ) : null}
-      <div className="flex flex-wrap gap-2">
-        {leading}
-        <ChoiceChips
-          multiple
-          onChange={(next) => {
-            const changed =
-              next.find((id) => !selectedIds.includes(id)) ??
-              selectedIds.find((id) => !next.includes(id));
-            if (changed) onToggle(changed);
-          }}
-          options={visible.map((item) => ({
-            value: item.id,
-            label:
-              item.count === undefined
-                ? `${labelPrefix}${item.name}`
-                : `${labelPrefix}${item.name} · ${item.count}`,
-          }))}
-          value={selectedIds}
-        />
-        {!search && hiddenCount > 0 ? (
-          <button
-            className="inline-flex h-8 items-center rounded-full border border-border bg-card px-3.5 text-[13px] font-semibold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-            onClick={() => setExpanded((open) => !open)}
-            type="button"
-          >
-            {expanded ? "Show less" : `+${hiddenCount} more`}
-          </button>
-        ) : null}
-      </div>
-    </div>
   );
 }
 
